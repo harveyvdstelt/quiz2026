@@ -155,5 +155,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 const gelijk=()=>{const o=lees();if(o&&bewaard&&JSON.stringify(o)!==JSON.stringify(S)){S=o;ask='';draw()}};
 addEventListener('storage',gelijk);addEventListener('pageshow',gelijk);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)gelijk()});
+// Offlinestand, alleen op de eigen webpagina.
+if('serviceWorker' in navigator&&/(\.github\.io|^localhost)$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
