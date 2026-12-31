@@ -22,8 +22,6 @@ nav small{display:block;font-weight:400;font-size:13px}
 .teams{display:grid;gap:12px;padding:28px 0}
 .teams button{min-height:68px;border:0;border-radius:18px;background:var(--cream);color:var(--ink);font-family:'Bowlby One',Verdana,sans-serif;font-size:24px;text-align:left;padding:0 22px}
 .teams button:nth-child(odd){background:var(--sun)}
-.teams button small{display:block;font:400 15px/1.3 Rubik,Arial,sans-serif}
-.teams button:disabled{background:none;border:2px solid var(--line);color:var(--soft);cursor:default}
 nav button:disabled{color:var(--soft);border-style:dashed;cursor:default}
 .note{color:var(--soft);font-size:15px;margin-top:16px}
 .q{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
@@ -79,9 +77,8 @@ function check(r,i,type,val){
 
 const R=[['Dit was 2026','sun'],['Top 2000','hot'],['Nostalgie','cream'],['Eten en drinken','sun']];
 const TEAMS=['Oliebol','Appelflap','Champagne','Vuurpijl','Confetti'],KEY='oudnieuwquiz2026';
-const nid=()=>Array.from(crypto.getRandomValues(new Uint8Array(9)),x=>x.toString(36)).join('');
-const fresh=()=>({id:S&&S.id||nid(),team:'',cur:0,r:TYPES.map(t=>({a:t.map(()=>''),done:'',shown:false})),fin:{gok:'',done:'',shown:false}});
-let S=null;S=fresh();let ask='',melding='',keuze='',bezig=false,qm=false,app=document.getElementById('app');
+const fresh=()=>({team:'',cur:0,r:TYPES.map(t=>({a:t.map(()=>''),done:'',shown:false})),fin:{gok:'',done:'',shown:false}});
+let S=null;S=fresh();let ask='',keuze='',app=document.getElementById('app');
 // Alles gaat bij elke toets en tik meteen naar de opslag van deze browser. bewaard = teruggelezen en gelijk.
 let bewaard=true;
 const geldig=o=>o&&Array.isArray(o.r)&&o.r.length===4&&o.r.every((x,i)=>Array.isArray(x.a)&&x.a.length===TYPES[i].length);
@@ -95,7 +92,7 @@ const good=r=>S.r[r].a.map((v,i)=>check(r,i,TYPES[r][i],v));
 const points=r=>good(r).filter(Boolean).length;
 const slot=(t,u,k,doe)=>`<div class="box"><p><strong>${t}</strong> ${u}</p><label for="ww" style="display:block;margin-top:14px;font-weight:600">Wachtwoord van de quizmaster</label><input id="ww" class="ww" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40"><p id="wwfout" role="alert" style="font-weight:600"></p><button class="go" data-do="${doe}">${k}</button><button class="go alt" data-do="nee">Nee, terug</button></div>`;
 const terug=()=>ask==='terug'?slot('Antwoorden weer openen?','Geef de telefoon aan de quizmaster.','Openen','terug2'):`<button class="go alt" data-do="terug">Antwoorden aanpassen</button>`;
-const foot=()=>`<div class="ft"><p>Team ${esc(S.team)}. Alles blijft bewaard op deze telefoon, ook na herladen.</p>${ask==='wis'?slot('Alle antwoorden wissen en het team vrijgeven?','Dit kun je niet terugdraaien. Geef de telefoon aan de quizmaster.','Ja, alles wissen','wis2'):ask==='ander'?slot('Ander team kiezen?','Geef de telefoon aan de quizmaster. De ingevulde antwoorden blijven staan.','Team vrijgeven','ander2'):`<button data-do="ander">Verkeerd team gekozen</button><button data-do="wis">Alles wissen en opnieuw beginnen</button>`}</div>`;
+const foot=()=>`<div class="ft"><p>Team ${esc(S.team)}. Alles blijft bewaard op deze telefoon, ook na herladen.</p>${ask==='wis'?slot('Alle antwoorden wissen en opnieuw beginnen?','Dit kun je niet terugdraaien. Geef de telefoon aan de quizmaster.','Ja, alles wissen','wis2'):ask==='ander'?slot('Ander team kiezen?','Geef de telefoon aan de quizmaster. De ingevulde antwoorden blijven staan.','Ander team kiezen','ander2'):`<button data-do="ander">Verkeerd team gekozen</button><button data-do="wis">Alles wissen en opnieuw beginnen</button>`}</div>`;
 const confirmBox=(t,b)=>`<div class="box"><p><strong>${t}</strong> Na het inleveren kan alleen de quizmaster je antwoorden weer openen.</p><button class="go" data-do="lever">${b}</button><button class="go alt" data-do="nee">Nog even kijken</button></div>`;
 const MAX=TYPES.map(t=>t.length),pt=n=>n+(n===1?' punt':' punten');
 const wa=t=>`<a class="go" target="_blank" rel="noopener" href="https://wa.me/${parseInt('eiww8qs',36)}?text=${encodeURIComponent(t)}">Stuur naar de quizmaster</a><p class="note" style="font-weight:400;font-size:15px">WhatsApp opent met het bericht klaar. Druk alleen nog op verzenden.</p>`;
@@ -123,12 +120,7 @@ function finale(){const s=S.fin;let h=`<div class="hd hot"><div class="w"><p><st
   h+=ask==='lever'?confirmBox('Zeker weten?','Ja, inleveren'):`<button class="go" data-do="vraag">Bonusvraag inleveren</button>`;
   return h+foot()+'</div>'}
 function draw(top){
-  if(!S.team){const vrij=TEAMS.filter(t=>!eig[t]),open=stand!=='zoekt';
-    app.innerHTML=`<div class="hd sun"><div class="w"><p><strong>De Grote Oud &amp; Nieuw Quiz 2026</strong></p><h1>${qm?'Welk team wordt weer vrij?':'Welk team zijn jullie?'}</h1><p>${qm?'Tik op het team dat opnieuw gekozen mag worden.':'Eén telefoon per team. Kies goed: daarna zit jullie team op slot.'}</p></div></div><div class="w">${melding?`<p class="box" role="alert"><strong>${melding}</strong></p>`:''}`
-    +(keuze&&!qm?`<div class="box"><p><strong>Zijn jullie team ${keuze}?</strong> Daarna kan niemand anders dit team nog kiezen.</p><button class="go" data-do="kies" ${bezig?'disabled':''}>${bezig?'Even geduld...':'Ja, wij zijn '+keuze}</button><button class="go alt" data-do="nee">Nee, terug</button></div>`
-    :`<div class="teams">${TEAMS.map(t=>qm?`<button data-vrij="${t}" ${eig[t]?'':'disabled'}>${t}<small>${eig[t]?'Tik om vrij te geven':'Is al vrij'}</small></button>`:`<button data-team="${t}" ${eig[t]||!open?'disabled':''}>${t}${eig[t]?'<small>Al gekozen, zit op slot</small>':''}</button>`).join('')}</div>`
-    +(open?'':'<p class="note" role="status">Even kijken welke teams nog vrij zijn...</p>')+(stand==='weg'?'<p class="note">Geen verbinding met de andere telefoons. Kiezen kan wel, maar let zelf op dat niemand hetzelfde team kiest.</p>':''))
-    +`<div class="ft">${qm?`${vrij.length<5?'<button data-vrij="*">Alle teams vrijgeven</button>':''}<button data-do="qmuit">Klaar</button>`:ask==='qm'?slot('Een team vrijgeven?','Alleen voor de quizmaster.','Verder','qm2'):'<button data-do="qm">Team vrijgeven (quizmaster)</button>'}</div></div>`}
+  if(!S.team)app.innerHTML=`<div class="hd sun"><div class="w"><p><strong>De Grote Oud &amp; Nieuw Quiz 2026</strong></p><h1>Welk team zijn jullie?</h1><p>Eén telefoon per team. Kies goed: daarna kunnen jullie niet meer terug.</p></div></div><div class="w">${keuze?`<div class="box"><p><strong>Zijn jullie team ${keuze}?</strong> Daarna kan alleen de quizmaster dit nog veranderen.</p><button class="go" data-do="kies">Ja, wij zijn ${keuze}</button><button class="go alt" data-do="nee">Nee, terug</button></div>`:`<div class="teams">${TEAMS.map(t=>`<button data-team="${t}">${t}</button>`).join('')}</div>`}</div>`;
   else app.innerHTML=`<div class="w"><p id="nietbewaard" class="box" role="alert" ${bewaard?'hidden':''}><strong>Let op: deze browser bewaart niets.</strong> Herlaad de pagina niet. Open de link liever in Safari of Chrome, en niet in een privévenster.</p><nav aria-label="Rondes">${[0,1,2,3,4].map(i=>{const s=i<4?S.r[i]:S.fin;return `<button data-go="${i}" aria-current="${S.cur===i}" ${mag(i)?'':'disabled'}>${i<4?'Ronde '+(i+1):'Bonus'}<small>${s.shown&&i<4?points(i)+' pt':s.done?'klaar':mag(i)?'open':'op slot'}</small></button>`}).join('')}</nav></div>`+(S.cur<4?round(S.cur):finale());
   if(top)scrollTo(0,0)}
 app.addEventListener('input',e=>{const t=e.target;
@@ -137,11 +129,9 @@ app.addEventListener('input',e=>{const t=e.target;
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ww')e.target.closest('.box').querySelector('.go').click();
   if(e.key==='Enter'&&e.target.matches('.q input')){const l=[...app.querySelectorAll('.q input')],n=l[l.indexOf(e.target)+1];n?n.focus():e.target.blur()}});
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,cur=S.cur,s=cur<4?S.r[cur]:S.fin;let top=false;
-  if(d.team){keuze=d.team;melding='';ask='';top=true}
-  else if(d.do==='kies'){kies();return}
-  else if(d.vrij){geefVrij(d.vrij);return}
-  else if(d.do==='qmuit'){qm=false;top=true}
-  else if(d.do==='qm'||d.do==='ander')ask=d.do;
+  if(d.team){keuze=d.team;ask='';top=true}
+  else if(d.do==='kies'){S.team=keuze;keuze='';top=true}
+  else if(d.do==='ander')ask=d.do;
   else if(d.go){if(!mag(+d.go))return;S.cur=+d.go;ask='';top=true}
   else if(d.abc){s.a[d.abc]=s.a[d.abc]===d.v?'':d.v}
   else if(d.do==='vraag'){if(cur===4&&s.gok===''){document.getElementById('fout').textContent='Vul eerst een getal in.';return}ask='lever'}
@@ -150,69 +140,20 @@ app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
   else if(d.do==='nee'){ask='';keuze=''}
   else if(d.do==='wis')ask='wis';
   else if(d.do==='terug')ask='terug';
-  else if(['terug2','wis2','ander2','qm2'].includes(d.do)&&hash(document.getElementById('ww').value.toLowerCase().replace(/\s/g,''),2027)!=='2vin27yo93'){document.getElementById('wwfout').textContent='Dat klopt niet. Vraag het de quizmaster.';return}
+  else if(['terug2','wis2','ander2'].includes(d.do)&&hash(document.getElementById('ww').value.toLowerCase().replace(/\s/g,''),2027)!=='2vin27yo93'){document.getElementById('wwfout').textContent='Dat klopt niet. Vraag het de quizmaster.';return}
   else if(d.do==='terug2'){s.done='';s.shown=false;ask='';top=true}
-  else if(d.do==='qm2'){qm=true;ask='';melding='';top=true}
-  else if(d.do==='wis2'||d.do==='ander2'){weg(d.do==='wis2');return}
-  save();draw(top);if(['terug','wis','ander','qm'].includes(ask))document.getElementById('ww')?.focus();
+  else if(d.do==='wis2'){S=fresh();ask='';top=true}
+  else if(d.do==='ander2'){S.team='';ask='';top=true}
+  save();draw(top);if(['terug','wis','ander'].includes(ask))document.getElementById('ww')?.focus();
   if(!top&&d.abc)app.querySelector(`[data-abc="${d.abc}"][data-v="${d.v}"]`)?.focus({preventScroll:true})});
-// Welke teams bezet zijn, delen de telefoons via twee openbare berichtendiensten (MQTT). Er gaat alleen een teamnaam en een willekeurig nummer overheen.
-const KANAAL='oudnieuwquiz-d8a0ddc27b9167a12a',LIJN=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
-const begin=Date.now();let eig={},los={},stand='zoekt',klok=0;const post=new Map(),lijnen=LIJN.map(u=>({u,w:null,ok:false,t:0}));
-const reken=()=>{eig={};los={};for(const m of [...post.values()].sort((a,b)=>a.time-b.time||(a.id<b.id?-1:1))){
-  if(m.d==='claim'){if(!eig[m.team]&&!Object.values(eig).includes(m.van)){eig[m.team]=m.van;delete los[m.team]}}
-  else if(m.d==='vrij')for(const t of TEAMS)if((m.team==='*'||m.team===t)&&eig[t]){los[t]=eig[t];delete eig[t]}}};
-const neem=x=>{if(x&&['claim','vrij'].includes(x.d)&&(x.team==='*'||TEAMS.includes(x.team))&&Number.isFinite(x.time)&&typeof x.id==='string'&&!post.has(x.id)){post.set(x.id,{id:x.id,time:x.time,d:x.d,team:x.team,van:String(x.van)});return true}};
-const enc=new TextEncoder(),str=t=>{const b=enc.encode(t);return[b.length>>8,b.length&255,...b]};
-const pak=(h,b)=>{let n=b.length;const l=[];do{let d=n%128;n>>=7;if(n)d|=128;l.push(d)}while(n);return new Uint8Array([h,...l,...b])};
-const stuur=(l,m)=>{if(l.ok&&l.w.readyState===1)l.w.send(pak(0x31,[...str(KANAAL+'/'+m.id),...enc.encode(JSON.stringify(m))]))};
-const wacht=ms=>new Promise(r=>setTimeout(r,ms));
-// Verstuurd telt pas als een van de diensten het bericht heeft teruggestuurd.
-const echo=new Map();
-const TK=KEY+'-teams',onthoud=()=>{try{localStorage.setItem(TK,JSON.stringify([...post.values()].slice(-60)))}catch(e){}};
-try{JSON.parse(localStorage.getItem(TK)||'[]').forEach(neem)}catch(e){}
-const zend=async(d,team)=>{const m={id:nid(),time:Math.max(Date.now(),...[...post.values()].map(x=>x.time+1)),d,team,van:S.id};
-  for(let k=0;k<60;k++){if(k%15===0)lijnen.forEach(l=>stuur(l,m));if(echo.get(m.id)?.has(0)||echo.has(m.id)&&(k>=40||!lijnen[0].ok&&k>=25)){neem(m);onthoud();reken();return true}await wacht(100)}
-  return false};
-const eruit=t=>{S.team='';keuze='';ask='';melding=t;save();draw(true)};
-const bijgewerkt=()=>{if(stand!=='ok'&&!lijnen[0].ok&&Date.now()-begin<8000)return;const was=JSON.stringify(eig)+stand;stand='ok';reken();if(bezig)return;
-  if(S.team){const e=eig[S.team];if(e&&e!==S.id)eruit(`Team ${S.team} is al door een andere telefoon gekozen.`);
-    else if(!e&&los[S.team]===S.id)eruit(`De quizmaster heeft team ${S.team} vrijgegeven. Kies opnieuw.`);
-    else if(!e)zend('claim',S.team);return}
-  if(keuze&&eig[keuze]&&eig[keuze]!==S.id){melding=`Team ${keuze} is net gekozen. Kies een ander team.`;keuze=''}
-  if(was!==JSON.stringify(eig)+stand&&!document.getElementById('ww'))draw()};
-const later=()=>{clearTimeout(klok);klok=setTimeout(bijgewerkt,600)};
-const bel=l=>{if(l.w&&l.w.readyState<2||document.hidden)return;let buf=new Uint8Array(0),w;l.ok=false;try{w=l.w=new WebSocket(l.u,'mqtt')}catch(e){return}
-  setTimeout(()=>{if(l.w===w&&!l.ok){l.w=null;try{w.close()}catch(e){}bel(l)}},2500);
-  w.binaryType='arraybuffer';l.t=Date.now();
-  w.onopen=()=>w.send(pak(0x10,[...str('MQTT'),4,2,0,60,...str('oq'+nid())]));
-  w.onmessage=e=>{if(l.w!==w)return;const n=new Uint8Array(e.data),b=new Uint8Array(buf.length+n.length);b.set(buf);b.set(n,buf.length);buf=b;l.t=Date.now();
-    for(;;){let len=0,k=1,f=1;if(buf.length<2)return;for(;;){if(k>=buf.length)return;const x=buf[k++];len+=(x&127)*f;f*=128;if(!(x&128))break}
-      if(buf.length<k+len)return;const type=buf[0]>>4,q=buf.slice(k,k+len);buf=buf.slice(k+len);
-      if(type===2&&q[1]===0)w.send(pak(0x82,[0,1,...str(KANAAL+'/+'),0]));
-      else if(type===9){l.ok=true;w.send(pak(0x30,[...str(KANAAL+'/hallo'),123,125]));[...post.values()].forEach(m=>stuur(l,m));later()}
-      else if(type===3){const tl=q[0]*256+q[1],top=new TextDecoder().decode(q.slice(2,2+tl));
-        if(top.endsWith('/hallo')){if(l!==lijnen[0])[...post.values()].forEach(m=>stuur(l,m));continue}
-        try{const m=JSON.parse(new TextDecoder().decode(q.slice(2+tl)));echo.set(m.id,(echo.get(m.id)||new Set()).add(lijnen.indexOf(l)));if(neem(m)){onthoud();later()}}catch(x){}}}};
-  w.onclose=w.onerror=()=>{if(l.w!==w)return;l.ok=false;l.w=null;setTimeout(()=>{if(!l.w&&!document.hidden)bel(l)},2500)}};
-const luister=()=>{if(window.WebSocket)lijnen.forEach(bel)};
-setInterval(()=>{if(document.hidden)return;lijnen.forEach(l=>{if(!l.w||l.w.readyState>1)bel(l);else if(Date.now()-l.t>70000){try{l.w.close()}catch(e){}l.w=null;bel(l)}else if(l.ok)l.w.send(new Uint8Array([0xC0,0]))})},20000);
-const geenlijn=()=>{if(stand==='zoekt'&&lijnen.some(l=>l.ok))return bijgewerkt();if(stand==='zoekt'){stand='weg';if(!S.team&&!document.getElementById('ww'))draw()}};
-async function kies(){if(bezig||!keuze)return;const t=keuze;bezig=true;draw();
-  const kan=stand!=='weg'&&await zend('claim',t);if(kan)await new Promise(r=>setTimeout(r,900));bezig=false;reken();
-  if(kan&&eig[t]!==S.id){melding=`Team ${t} is net gekozen. Kies een ander team.`;keuze='';draw(true);return}
-  S.team=t;keuze='';melding='';qm=false;save();draw(true)}
-async function geefVrij(t){const kan=await zend('vrij',t);melding=kan?(t==='*'?'Alle teams zijn weer vrij.':`Team ${t} is weer vrij.`):'Geen verbinding. Probeer het nog een keer.';draw(true)}
-async function weg(alles){const t=S.team;if(stand!=='weg'&&eig[t]===S.id&&!await zend('vrij',t)){document.getElementById('wwfout').textContent='Geen verbinding. Probeer het nog een keer.';return}
-  if(alles)S=fresh();S.team='';ask='';keuze='';melding='';save();draw(true)}
 const start=lees();if(start)S=start;
-draw();save();luister();setTimeout(geenlijn,8500);
+draw();save();
 // Alleen als de opslag leeg was, helpt de momentopname van de vorige versie.
 const boot=d=>{if(!start&&!S.team&&d&&d.team&&geldig(d)){S={...fresh(),...d};save();draw()}};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 // Staat de pagina in twee tabbladen open, dan neemt een oud tabblad de nieuwste antwoorden over.
 const gelijk=()=>{const o=lees();if(o&&bewaard&&JSON.stringify(o)!==JSON.stringify(S)){S=o;ask='';draw()}};
 addEventListener('storage',gelijk);addEventListener('pageshow',gelijk);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){gelijk();luister()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)gelijk()});
 }
 </script></body></html>
