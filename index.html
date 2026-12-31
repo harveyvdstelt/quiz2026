@@ -158,7 +158,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
   if(!top&&d.abc)app.querySelector(`[data-abc="${d.abc}"][data-v="${d.v}"]`)?.focus({preventScroll:true})});
 // Welke teams bezet zijn, delen de telefoons via twee openbare berichtendiensten (MQTT). Er gaat alleen een teamnaam en een willekeurig nummer overheen.
 const KANAAL='oudnieuwquiz-d8a0ddc27b9167a12a',LIJN=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
-let eig={},los={},stand='zoekt',klok=0;const post=new Map(),lijnen=LIJN.map(u=>({u,w:null,ok:false,t:0}));
+const begin=Date.now();let eig={},los={},stand='zoekt',klok=0;const post=new Map(),lijnen=LIJN.map(u=>({u,w:null,ok:false,t:0}));
 const reken=()=>{eig={};los={};for(const m of [...post.values()].sort((a,b)=>a.time-b.time||(a.id<b.id?-1:1))){
   if(m.d==='claim'){if(!eig[m.team]&&!Object.values(eig).includes(m.van)){eig[m.team]=m.van;delete los[m.team]}}
   else if(m.d==='vrij')for(const t of TEAMS)if((m.team==='*'||m.team===t)&&eig[t]){los[t]=eig[t];delete eig[t]}}};
@@ -168,35 +168,36 @@ const pak=(h,b)=>{let n=b.length;const l=[];do{let d=n%128;n>>=7;if(n)d|=128;l.p
 const stuur=(l,m)=>{if(l.ok&&l.w.readyState===1)l.w.send(pak(0x31,[...str(KANAAL+'/'+m.id),...enc.encode(JSON.stringify(m))]))};
 const wacht=ms=>new Promise(r=>setTimeout(r,ms));
 // Verstuurd telt pas als een van de diensten het bericht heeft teruggestuurd.
-const echo=new Set();
+const echo=new Map();
 const TK=KEY+'-teams',onthoud=()=>{try{localStorage.setItem(TK,JSON.stringify([...post.values()].slice(-60)))}catch(e){}};
 try{JSON.parse(localStorage.getItem(TK)||'[]').forEach(neem)}catch(e){}
 const zend=async(d,team)=>{const m={id:nid(),time:Math.max(Date.now(),...[...post.values()].map(x=>x.time+1)),d,team,van:S.id};
-  for(let k=0;k<50;k++){if(k%15===0)lijnen.forEach(l=>stuur(l,m));if(echo.has(m.id)){neem(m);onthoud();reken();return true}await wacht(100)}
+  for(let k=0;k<60;k++){if(k%15===0)lijnen.forEach(l=>stuur(l,m));if(echo.get(m.id)?.has(0)||echo.has(m.id)&&(k>=40||!lijnen[0].ok&&k>=25)){neem(m);onthoud();reken();return true}await wacht(100)}
   return false};
 const eruit=t=>{S.team='';keuze='';ask='';melding=t;save();draw(true)};
-const bijgewerkt=()=>{const was=JSON.stringify(eig)+stand;stand='ok';reken();if(bezig)return;
+const bijgewerkt=()=>{if(stand!=='ok'&&!lijnen[0].ok&&Date.now()-begin<8000)return;const was=JSON.stringify(eig)+stand;stand='ok';reken();if(bezig)return;
   if(S.team){const e=eig[S.team];if(e&&e!==S.id)eruit(`Team ${S.team} is al door een andere telefoon gekozen.`);
     else if(!e&&los[S.team]===S.id)eruit(`De quizmaster heeft team ${S.team} vrijgegeven. Kies opnieuw.`);
     else if(!e)zend('claim',S.team);return}
   if(keuze&&eig[keuze]&&eig[keuze]!==S.id){melding=`Team ${keuze} is net gekozen. Kies een ander team.`;keuze=''}
   if(was!==JSON.stringify(eig)+stand&&!document.getElementById('ww'))draw()};
 const later=()=>{clearTimeout(klok);klok=setTimeout(bijgewerkt,600)};
-const bel=l=>{if(l.w&&l.w.readyState<2)return;let buf=new Uint8Array(0),w;l.ok=false;try{w=l.w=new WebSocket(l.u,'mqtt')}catch(e){return}
+const bel=l=>{if(l.w&&l.w.readyState<2||document.hidden)return;let buf=new Uint8Array(0),w;l.ok=false;try{w=l.w=new WebSocket(l.u,'mqtt')}catch(e){return}
+  setTimeout(()=>{if(l.w===w&&!l.ok){l.w=null;try{w.close()}catch(e){}bel(l)}},2500);
   w.binaryType='arraybuffer';l.t=Date.now();
   w.onopen=()=>w.send(pak(0x10,[...str('MQTT'),4,2,0,60,...str('oq'+nid())]));
-  w.onmessage=e=>{const n=new Uint8Array(e.data),b=new Uint8Array(buf.length+n.length);b.set(buf);b.set(n,buf.length);buf=b;l.t=Date.now();
+  w.onmessage=e=>{if(l.w!==w)return;const n=new Uint8Array(e.data),b=new Uint8Array(buf.length+n.length);b.set(buf);b.set(n,buf.length);buf=b;l.t=Date.now();
     for(;;){let len=0,k=1,f=1;if(buf.length<2)return;for(;;){if(k>=buf.length)return;const x=buf[k++];len+=(x&127)*f;f*=128;if(!(x&128))break}
       if(buf.length<k+len)return;const type=buf[0]>>4,q=buf.slice(k,k+len);buf=buf.slice(k+len);
       if(type===2&&q[1]===0)w.send(pak(0x82,[0,1,...str(KANAAL+'/+'),0]));
       else if(type===9){l.ok=true;w.send(pak(0x30,[...str(KANAAL+'/hallo'),123,125]));[...post.values()].forEach(m=>stuur(l,m));later()}
       else if(type===3){const tl=q[0]*256+q[1],top=new TextDecoder().decode(q.slice(2,2+tl));
         if(top.endsWith('/hallo')){if(l!==lijnen[0])[...post.values()].forEach(m=>stuur(l,m));continue}
-        try{const m=JSON.parse(new TextDecoder().decode(q.slice(2+tl)));echo.add(m.id);if(neem(m)){onthoud();later()}}catch(x){}}}};
-  w.onclose=w.onerror=()=>{l.ok=false}};
+        try{const m=JSON.parse(new TextDecoder().decode(q.slice(2+tl)));echo.set(m.id,(echo.get(m.id)||new Set()).add(lijnen.indexOf(l)));if(neem(m)){onthoud();later()}}catch(x){}}}};
+  w.onclose=w.onerror=()=>{if(l.w!==w)return;l.ok=false;l.w=null;setTimeout(()=>{if(!l.w&&!document.hidden)bel(l)},2500)}};
 const luister=()=>{if(window.WebSocket)lijnen.forEach(bel)};
 setInterval(()=>{if(document.hidden)return;lijnen.forEach(l=>{if(!l.w||l.w.readyState>1)bel(l);else if(Date.now()-l.t>70000){try{l.w.close()}catch(e){}l.w=null;bel(l)}else if(l.ok)l.w.send(new Uint8Array([0xC0,0]))})},20000);
-const geenlijn=()=>{if(stand==='zoekt'){stand='weg';if(!S.team&&!document.getElementById('ww'))draw()}};
+const geenlijn=()=>{if(stand==='zoekt'&&lijnen.some(l=>l.ok))return bijgewerkt();if(stand==='zoekt'){stand='weg';if(!S.team&&!document.getElementById('ww'))draw()}};
 async function kies(){if(bezig||!keuze)return;const t=keuze;bezig=true;draw();
   const kan=stand!=='weg'&&await zend('claim',t);if(kan)await new Promise(r=>setTimeout(r,900));bezig=false;reken();
   if(kan&&eig[t]!==S.id){melding=`Team ${t} is net gekozen. Kies een ander team.`;keuze='';draw(true);return}
@@ -205,7 +206,7 @@ async function geefVrij(t){const kan=await zend('vrij',t);melding=kan?(t==='*'?'
 async function weg(alles){const t=S.team;if(stand!=='weg'&&eig[t]===S.id&&!await zend('vrij',t)){document.getElementById('wwfout').textContent='Geen verbinding. Probeer het nog een keer.';return}
   if(alles)S=fresh();S.team='';ask='';keuze='';melding='';save();draw(true)}
 const start=lees();if(start)S=start;
-draw();save();luister();setTimeout(geenlijn,6000);
+draw();save();luister();setTimeout(geenlijn,8500);
 // Alleen als de opslag leeg was, helpt de momentopname van de vorige versie.
 const boot=d=>{if(!start&&!S.team&&d&&d.team&&geldig(d)){S={...fresh(),...d};save();draw()}};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
